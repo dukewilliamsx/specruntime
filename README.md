@@ -1,7 +1,7 @@
 ***
 
 https://github.com/user-attachments/assets/fdbb1a77-80dd-4949-9b98-415441a993aa
-# Mockit 
+# SpecRuntime 
 
 Your OpenAPI spec is defined, but the backend implementation hasn't started. The frontend team is blocked, and development is on halt. 
 
@@ -10,20 +10,20 @@ Most existing mock tools fail you in one of three ways:
 2.  They are **SaaS-only**—forcing you into a cloud subscription just to run a local mock server.
 3.  They are **too lenient**—guessing semantic formats and silently bypassing contract issues. This gives a false sense of security; when the real backend finally launches, the frontend breaks.
 
-**Mockit** is a zero-dependency, local binary that solves this. It maintains live in-memory state for CRUD flows, runs completely offline, and strictly enforces the OpenAPI contract. If your specification is sloppy or incomplete, Mockit refuses to work—just like a real, spec-aligned backend.
+**SpecRuntime** is a zero-dependency, local binary that solves this. It maintains live in-memory state for CRUD flows, runs completely offline, and strictly enforces the OpenAPI contract. If your specification is sloppy or incomplete, SpecRuntime refuses to work—just like a real, spec-aligned backend.
 
-(_Note: Mockit is a commercial, closed-source developer tool. This repository serves as our documentation, issue tracker, and community feedback hub._)
+(_Note: SpecRuntime is a commercial, closed-source developer tool. This repository serves as our documentation, issue tracker, and community feedback hub._)
 
 ---
 
 ## Technical Differentiation
 
-Unlike general-purpose mocking tools or local servers that rely on custom databases, mock scripting languages, or loose fallback heuristics, Mockit operates using distinct structural mechanisms:
+Unlike general-purpose mocking tools or local servers that rely on custom databases, mock scripting languages, or loose fallback heuristics, SpecRuntime operates using distinct structural mechanisms:
 
-*   **Direct AST-to-Router Translation:** Mockit does not compile your OpenAPI document into a proprietary configuration format or secondary language. The HTTP routing engine (`go-chi`) dynamically registers routes and maps handlers directly to the `kin-openapi` Abstract Syntax Tree (AST) at startup.
-*   **Path-Based Parameter Extraction:** Mockit does not maintain primary keys, database schemas, or internal IDs. It derives object identities dynamically. If a path is defined as `/users/{custom_sku}`, Mockit extracts `custom_sku` as the lookup key. On a `GET` request, it searches the live payload slice for a field matching that exact key and value.
+*   **Direct AST-to-Router Translation:** SpecRuntime does not compile your OpenAPI document into a proprietary configuration format or secondary language. The HTTP routing engine (`go-chi`) dynamically registers routes and maps handlers directly to the `kin-openapi` Abstract Syntax Tree (AST) at startup.
+*   **Path-Based Parameter Extraction:** SpecRuntime does not maintain primary keys, database schemas, or internal IDs. It derives object identities dynamically. If a path is defined as `/users/{custom_sku}`, SpecRuntime extracts `custom_sku` as the lookup key. On a `GET` request, it searches the live payload slice for a field matching that exact key and value.
 *   **Emergent State Namespaces:** Ephemeral CRUD state is mapped dynamically on-the-fly based on the route hierarchy. A route like `/users/{id}/posts` translates directly into an isolated, memory-contained namespace string (`users.{id}.posts`). No foreign keys or database migrations are required.
-*   **Strict Media-Type Interception:** Mockit evaluates incoming `Accept` headers at the edge against the defined response media types in the spec. If a client requests `Accept: application/xml` but the specification only defines `application/json`, Mockit rejects the request at the network boundary with `406 Not Acceptable`, rather than silently serializing fallback formats.
+*   **Strict Media-Type Interception:** SpecRuntime evaluates incoming `Accept` headers at the edge against the defined response media types in the spec. If a client requests `Accept: application/xml` but the specification only defines `application/json`, SpecRuntime rejects the request at the network boundary with `406 Not Acceptable`, rather than silently serializing fallback formats.
 *   **Scream-Driven Logging:** Every byte emitted as a response is explicitly traced to its mechanical origin and printed using standardized log namespaces:
     *   `[EXAMPLE]`: Served from active, in-memory state or explicitly declared mock data.
     *   `[GENERATED]`: Created at runtime based strictly on schema validation constraints.
@@ -34,40 +34,40 @@ Unlike general-purpose mocking tools or local servers that rely on custom databa
 
 ## Architectural Principles
 
-The construction of Mockit is governed by three strict design principles:
+The construction of SpecRuntime is governed by three strict design principles:
 
 ### 1. OpenAPI is the Single Source of Truth
-If a behavior, validation rule, security requirement, or response schema is not explicitly declared in your OpenAPI contract, it does not exist in Mockit. There are no shadow configurations, mock databases, or helper files.
+If a behavior, validation rule, security requirement, or response schema is not explicitly declared in your OpenAPI contract, it does not exist in SpecRuntime. There are no shadow configurations, mock databases, or helper files.
 
 ### 2. Truth Over Realism
-Most mock servers aim to return "realistic" data to make frontends look complete, even if the underlying API contract is poorly defined. Mockit treats contract validation as a compiler warning. If you define a string field but omit `format: email`, Mockit will return a basic random word—not an email address. If you do not specify a schema, Mockit returns an empty body. It forces developers to correct the specification rather than patching the mock.
+Most mock servers aim to return "realistic" data to make frontends look complete, even if the underlying API contract is poorly defined. SpecRuntime treats contract validation as a compiler warning. If you define a string field but omit `format: email`, SpecRuntime will return a basic random word—not an email address. If you do not specify a schema, SpecRuntime returns an empty body. It forces developers to correct the specification rather than patching the mock.
 
 ### 3. Zero Invention
-Mockit operates purely as an OpenAPI contract simulator. It does not contain natural language processing or artificial intelligence to guess developer intent. It executes static mathematical calculations and deterministic pseudo-random generations based strictly on the parameters specified in your document.
+SpecRuntime operates purely as an OpenAPI contract simulator. It does not contain natural language processing or artificial intelligence to guess developer intent. It executes static mathematical calculations and deterministic pseudo-random generations based strictly on the parameters specified in your document.
 
 ---
 
 ## Developer Expectations
 
 ### What to Expect
-*   **Absolute Contract Compliance:** A request that passes validation under Mockit will pass validation against any backend that strictly adheres to the same OpenAPI document.
+*   **Absolute Contract Compliance:** A request that passes validation under SpecRuntime will pass validation against any backend that strictly adheres to the same OpenAPI document.
 *   **Dynamic, Ephemeral CRUD:** Memory state is mutated at runtime when you send `POST`, `PUT`, `PATCH`, or `DELETE` requests. Creating an item will immediately make it retrievable in subsequent `GET` requests for the duration of the server session.
 *   **Deterministic Mocking:** Providing a specific seed flag guarantees that every generated string, number, and array will be mathematically identical across different machines and restarts.
 *   **Instant Hot Reloading:** Opting into watch mode registers a file listener that hot-swaps active routes inside the running network socket in milliseconds upon saving the contract.
 
 ### What NOT to Expect
-*   **Persistent Storage:** Mockit does not save state to disk. Restarting the server completely purges the ephemeral memory.
+*   **Persistent Storage:** SpecRuntime does not save state to disk. Restarting the server completely purges the ephemeral memory.
 *   **Custom Scripting or DSLs:** You cannot inject custom JavaScript, middleware, or conditional logic to alter how the server behaves. All behaviors must be represented through OpenAPI primitives (like `examples`, `enums`, or `formats`).
-*   **Semantic Guessing:** Mockit does not scan field names (like `username` or `zip_code`) to guess appropriate dummy data. If a field lacks structural constraint rules (such as `minimum`, `maximum`, or `format`), it generates generic primitives.
+*   **Semantic Guessing:** SpecRuntime does not scan field names (like `username` or `zip_code`) to guess appropriate dummy data. If a field lacks structural constraint rules (such as `minimum`, `maximum`, or `format`), it generates generic primitives.
 
 ---
 
 ## Command Line Interface
 
-Mockit is run by passing the path of your OpenAPI specification as the final argument:
+SpecRuntime is run by passing the path of your OpenAPI specification as the final argument:
 
 ```bash
-mockit [flags] path/to/spec.yaml
+specruntime [flags] path/to/spec.yaml
 ```
 
 ### Reference Flags
@@ -90,17 +90,12 @@ mockit [flags] path/to/spec.yaml
 
 ---
 
+
 ## License & Purchase
 
-Mockit is distributed as a commercial, 100% DRM-free standalone binary. You can purchase a lifetime license for a one-off fee of approximately $19.
-
-**[Get Mockit Standalone Binary ($19)](https://paystack.com/buy/mockit-openapi)**
-
-_Note: Payments are securely processed via Paystack (a Stripe company). The checkout page will display the price in **NGN (Nigerian Naira)** (approximately 26,000 NGN). Your bank or card issuer will automatically convert this to your local currency at checkout._
-
-_All purchases include binaries for macOS (Intel & Apple Silicon), Linux (amd64 & arm64), and Windows._
+SpecRuntime is distributed as a commercial, 100% DRM-free standalone binary. You can then purchase a lifetime license for a one-off fee of $40.
 
 ### Terms of Delivery & Refund Policy
 
-*   **Immediate Delivery:** Upon successful payment, Paystack will instantly display a download link on your screen and email a secure link to download the `mockit-v1.0.0-universal.zip` archive.
-*   **14-Day Risk-Free Guarantee:** If Mockit does not strictly validate your OpenAPI specification, fit your development workflow, or run smoothly in your environment, email us at `duke.williamsx@gmail.com` within 14 days of purchase for a **100% no-questions-asked refund**.
+*   **Immediate Delivery:** Upon successful payment, Polar will instantly display a license key on your screen.
+*   **14-Day Risk-Free Guarantee:** If SpecRuntime does not strictly validate your OpenAPI specification, fit your development workflow, or run smoothly in your environment, email us at `duke.williamsx@gmail.com` within 14 days of purchase for a **100% no-questions-asked refund**.
